@@ -1,0 +1,621 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local UIS = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+
+local LP = Players.LocalPlayer
+if not LP then return end
+
+local function getParent()
+	local pg = LP:FindFirstChildOfClass("PlayerGui")
+	if type(gethui) == "function" then
+		local ok, h = pcall(gethui)
+		if ok and typeof(h) == "Instance" then
+			local okT = pcall(function()
+				local f = Instance.new("Folder"); f.Parent = h; f:Destroy()
+			end)
+			if okT then return h end
+		end
+	end
+	return pg
+end
+
+local parent = getParent()
+if not parent then return end
+
+local old = parent:FindFirstChild("ShadowHub_DOORS")
+if old then pcall(function() old:Destroy() end) end
+local oldLight = workspace:FindFirstChild("SH_PersonalLightPart")
+if oldLight then pcall(function() oldLight:Destroy() end) end
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "ShadowHub_DOORS"
+Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = true
+Gui.DisplayOrder = 999999
+Gui.Parent = parent
+
+local function corner(o, r)
+	local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, r); c.Parent = o
+end
+
+local P = {
+	bg = Color3.fromRGB(14, 9, 11),
+	side = Color3.fromRGB(22, 12, 15),
+	topbar = Color3.fromRGB(26, 14, 18),
+	card = Color3.fromRGB(32, 18, 22),
+	tabIdle = Color3.fromRGB(28, 16, 20),
+	tabActive = Color3.fromRGB(153, 27, 27),
+	red = Color3.fromRGB(220, 38, 38),
+	pillOff = Color3.fromRGB(58, 34, 40),
+	text = Color3.fromRGB(250, 250, 250),
+	muted = Color3.fromRGB(190, 155, 162),
+}
+
+local Lang = "TH"
+local T = {
+	TH = {
+		lang = "TH",
+		t_main = "หน้าหลัก", t_runs = "ด่านเฉพาะ", t_tp = "วาร์ป", t_move = "เคลื่อนที่", t_misc = "ตั้งค่า",
+		s_esp = "ESP และแจ้งเตือน", s_auto = "ออโต้",
+		s_books = "หนังสือและรหัส", s_anti = "กันผีทุกด่าน", s_utility = "ช่วยเล่นทุกด่าน",
+		s_tp = "จุดวาร์ป", s_move = "ตัวละครและแสง", s_sys = "ระบบและหน้าตา",
+		esp_items = "ESP กุญแจและไอเทม",
+		esp_doors = "ESP ประตูและตู้หลบภัย",
+		esp_books = "ESP มองหนังสือและฟิวส์",
+		esp_entities = "ESP บอสและตัวอันตราย",
+		book_tracker = "แถบแสดงเลขหนังสือและรหัส",
+		door_tracker = "แถบสถานะกุญแจและประตู",
+		entity_alert = "แจ้งเตือนบอสและผี",
+		auto_key = "ออโต้เก็บกุญแจในระยะใกล้",
+		auto_door = "ออโต้เปิดประตูที่ปลดล็อกแล้ว",
+		auto_room_boxes = "ออโต้เปิดกล่องทั้งห้อง",
+		auto_room_coins = "ออโต้เก็บเหรียญทั้งห้อง",
+		open_room_boxes = "เปิดกล่องทั้งห้องทันที",
+		collect_room_coins = "เก็บเหรียญทั้งห้องทันที",
+		sweep_room_all = "กวาดเปิดกล่องและเก็บเหรียญทั้งห้อง",
+		enter_open_boxes = "เข้าประตูแล้วเปิดกล่องทั้งห้อง",
+		auto_interact = "กดเก็บกล่อง ประตู กุญแจ และของใช้",
+		anti_afk = "กันหลุด AFK",
+		look_screech = "หันหน้าไปหาสครีชทันที",
+		smooth_screech = "หันกล้องหาสครีชแบบนุ่ม",
+		anti_screech = "กันสครีชในห้องมืด",
+		anti_eyes = "กันอายส์ในห้องที่มีตา",
+		full_lamp = "ไฟฉายส่วนตัวรอบตัว",
+		fullbright_fog = "ลดหมอกในห้องมืด",
+		tp_key = "วาร์ปไปหากุญแจในห้อง",
+		tp_door = "วาร์ปไปหน้าประตูถัดไป",
+		tp_closet = "วาร์ปไปตู้หลบภัยใกล้สุด",
+		save_pos = "บันทึกจุดปลอดภัย", load_pos = "กลับจุดปลอดภัย",
+		speed = "ความเร็วเดิน", brightness = "ความสว่างแมพ",
+		inf_jump = "กระโดดไม่จำกัด", noclip = "ทะลุกำแพง",
+		hover = "ลอยค้างกลางอากาศ", anti_void = "กันตกแมพ",
+		script_alpha = "ความจางสคริปต์", ui_alpha = "ความจาง UI", ui_scale = "ขนาด UI",
+		reset = "รีเซ็ตทั้งหมด", on = "เปิด", off = "ปิด",
+		alert_prefix = "แจ้งเตือน : ",
+		book_prefix = "หนังสือและรหัส : ",
+		door_prefix = "ประตู : ",
+		locked = "ล็อก", unlocked = "พร้อมเปิด", no_key = "ไม่พบกุญแจ", has_key = "พบกุญแจ",
+		scan_prefix = "สแกนห้อง : ",
+	},
+	EN = {
+		lang = "EN",
+		t_main = "Main", t_runs = "Special Rooms", t_tp = "Teleport", t_move = "Movement", t_misc = "Settings",
+		s_esp = "ESP & Alerts", s_auto = "Auto",
+		s_books = "Books & Codes", s_anti = "Entity Guard", s_utility = "Run Utility",
+		s_tp = "Locations", s_move = "Character & Light", s_sys = "System & UI",
+		esp_items = "Keys & Items ESP",
+		esp_doors = "Doors & Closets ESP",
+		esp_books = "Books & Fuses ESP",
+		esp_entities = "Entities ESP",
+		book_tracker = "Book & Code Tracker Bar",
+		door_tracker = "Key & Door Status Bar",
+		entity_alert = "Entity Alert Banner",
+		auto_key = "Auto Grab Nearby Key",
+		auto_door = "Auto Open Unlocked Door",
+		auto_room_boxes = "Auto Open All Room Boxes",
+		auto_room_coins = "Auto Collect Room Coins",
+		open_room_boxes = "Open All Boxes in Room",
+		collect_room_coins = "Collect All Coins in Room",
+		sweep_room_all = "Sweep Boxes And Coins In Room",
+		enter_open_boxes = "Enter Door Then Open Boxes",
+		auto_interact = "Auto Loot Boxes Doors Keys Gear",
+		anti_afk = "Anti-AFK",
+		look_screech = "Snap Look At Screech",
+		smooth_screech = "Smooth Screech Aim",
+		anti_screech = "Anti Screech",
+		anti_eyes = "Anti Eyes",
+		full_lamp = "Personal Lamp",
+		fullbright_fog = "Clear Dark Fog",
+		tp_key = "TP to Room Key",
+		tp_door = "TP to Next Door",
+		tp_closet = "TP To Nearest Closet",
+		save_pos = "Save Safe Spot", load_pos = "Load Safe Spot",
+		speed = "WalkSpeed", brightness = "Map Brightness",
+		inf_jump = "Infinite Jump", noclip = "NoClip",
+		hover = "Hover Float", anti_void = "Anti-Void Recovery",
+		script_alpha = "Script Transparency", ui_alpha = "UI Transparency", ui_scale = "UI Scale",
+		reset = "Reset All", on = "ON", off = "OFF",
+		alert_prefix = "Alert : ",
+		book_prefix = "Books & Codes : ",
+		door_prefix = "Door : ",
+		locked = "Locked", unlocked = "Ready", no_key = "No Key", has_key = "Key Found",
+		scan_prefix = "Room Scan : ",
+	}
+}
+local function tr(k) return (T[Lang] and T[Lang][k]) or T.EN[k] or k end
+
+local origLighting = {
+	Brightness = Lighting.Brightness,
+	Ambient = Lighting.Ambient,
+	OutdoorAmbient = Lighting.OutdoorAmbient,
+	GlobalShadows = Lighting.GlobalShadows,
+}
+
+local S = {
+	EspItems = false, EspDoors = false, EspBooks = false, EspEntities = true,
+	BookTracker = true, DoorTracker = true, EntityAlert = true,
+	AutoKey = false, AutoDoor = false, AutoRoomBoxes = false, AutoRoomCoins = false, AutoInteract = false, AntiAfk = true,
+	LookScreech = true, SmoothScreech = true, AntiScreech = false, AntiEyes = false, FullLamp = false, FullbrightFog = false,
+	InfJump = false, NoClip = false, Hover = false, AntiVoid = true,
+	Speed = 16, Brightness = 2, SafeCF = nil,
+	ScriptAlpha = 0, UiAlpha = 0, UiScale = 100,
+}
+
+local activeHighlights = {}
+local function clearHighlights()
+	for hl, _ in pairs(activeHighlights) do
+		if hl and hl.Parent then pcall(function() hl:Destroy() end) end
+		activeHighlights[hl] = nil
+	end
+end
+
+local function setHighlight(model, name, color, enabled)
+	if not model or not model:IsA("Model") then return end
+	local oldHL = model:FindFirstChild(name)
+	if enabled then
+		if not oldHL then
+			local ok, hl = pcall(function()
+				local h = Instance.new("Highlight")
+				h.Name = name
+				h.FillColor = color
+				h.FillTransparency = 0.42
+				h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				h.Parent = model
+				return h
+			end)
+			if ok and hl then activeHighlights[hl] = true end
+		else
+			pcall(function() oldHL.FillColor = color end)
+		end
+	elseif oldHL then
+		activeHighlights[oldHL] = nil
+		pcall(function() oldHL:Destroy() end)
+	end
+end
+
+local function applyBrightness(val)
+	local v = math.clamp(val, 0, 10)
+	Lighting.GlobalShadows = v <= 2
+	Lighting.Brightness = v
+	local boost = math.clamp((v - 2) * 28, 0, 220)
+	local baseA = origLighting.Ambient
+	local baseO = origLighting.OutdoorAmbient
+	if v <= 2 then
+		Lighting.Ambient = baseA
+		Lighting.OutdoorAmbient = baseO
+	else
+		Lighting.Ambient = Color3.fromRGB(
+			math.clamp(baseA.R * 255 + boost, 0, 255),
+			math.clamp(baseA.G * 255 + boost, 0, 255),
+			math.clamp(baseA.B * 255 + boost, 0, 255)
+		)
+		Lighting.OutdoorAmbient = Color3.fromRGB(
+			math.clamp(baseO.R * 255 + boost, 0, 255),
+			math.clamp(baseO.G * 255 + boost, 0, 255),
+			math.clamp(baseO.B * 255 + boost, 0, 255)
+		)
+	end
+end
+
+local function root()
+	local c = LP.Character
+	return c and c:FindFirstChild("HumanoidRootPart")
+end
+local function hum()
+	local c = LP.Character
+	return c and c:FindFirstChildOfClass("Humanoid")
+end
+
+local blockKeywords = {
+	"wardrobe", "closet", "locker", "bed", "sofa", "couch", "chair", "seat", "bench", "hide"
+}
+local boxKeywords = {
+	"chest", "box", "drawer", "cabinet", "dresser", "luggage", "trunk", "nightstand", "desk", "safe", "container"
+}
+local coinKeywords = {
+	"gold", "coin", "cash", "bill", "stack", "pile", "money", "band", "bundle"
+}
+local allowKeywords = {
+	"chest", "box", "drawer", "cabinet", "dresser", "luggage", "trunk", "nightstand", "desk", "safe",
+	"door", "key", "lever", "fuse", "breaker", "lockpick", "lighter", "flashlight", "candle", "lantern",
+	"battery", "bandage", "vitamins", "shake", "crucifix", "gold", "coin", "note", "book", "code", "padlock"
+}
+
+local function isBlockedInstance(inst)
+	if not inst then return false end
+	local cur = inst
+	for _ = 1, 7 do
+		if not cur or cur == workspace then break end
+		local n = string.lower(cur.Name)
+		if n:find("loot") then return false end
+		for _, kw in ipairs(blockKeywords) do
+			if n:find(kw) then return true end
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isBlockedPrompt(prompt)
+	local act = string.lower(prompt.ActionText or "")
+	local obj = string.lower(prompt.ObjectText or "")
+	local combined = act .. " " .. obj
+	if act:find("hide") or act:find("sit") or act:find("enter") or act:find("climb") then
+		return true
+	end
+	for _, kw in ipairs(blockKeywords) do
+		if combined:find(kw) then return true end
+	end
+	return isBlockedInstance(prompt.Parent)
+end
+
+local function isBoxPrompt(prompt)
+	if isBlockedPrompt(prompt) then return false end
+	local combined = string.lower((prompt.ActionText or "") .. " " .. (prompt.ObjectText or ""))
+	for _, kw in ipairs(boxKeywords) do
+		if combined:find(kw) then return true end
+	end
+	local cur = prompt.Parent
+	for _ = 1, 7 do
+		if not cur or cur == workspace then break end
+		local n = string.lower(cur.Name)
+		for _, kw in ipairs(boxKeywords) do
+			if n:find(kw) then return true end
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isCoinPrompt(prompt)
+	if isBlockedPrompt(prompt) then return false end
+	local combined = string.lower((prompt.ActionText or "") .. " " .. (prompt.ObjectText or ""))
+	for _, kw in ipairs(coinKeywords) do
+		if combined:find(kw) then return true end
+	end
+	local cur = prompt.Parent
+	for _ = 1, 7 do
+		if not cur or cur == workspace then break end
+		local n = string.lower(cur.Name)
+		for _, kw in ipairs(coinKeywords) do
+			if n:find(kw) then return true end
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isAllowedLootPrompt(prompt)
+	if isBlockedPrompt(prompt) then return false end
+	local combined = string.lower((prompt.ActionText or "") .. " " .. (prompt.ObjectText or ""))
+	for _, kw in ipairs(allowKeywords) do
+		if combined:find(kw) then return true end
+	end
+	local cur = prompt.Parent
+	for _ = 1, 7 do
+		if not cur or cur == workspace then break end
+		local n = string.lower(cur.Name)
+		for _, kw in ipairs(allowKeywords) do
+			if n:find(kw) then return true end
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isKeyPrompt(prompt)
+	if isBlockedPrompt(prompt) then return false end
+	local txt = string.lower((prompt.ActionText or "") .. " " .. (prompt.ObjectText or ""))
+	if txt:find("key") then return true end
+	local cur = prompt.Parent
+	for _ = 1, 5 do
+		if not cur or cur == workspace then break end
+		if string.lower(cur.Name):find("key") then return true end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function findCurrentRoom()
+	local rooms = workspace:FindFirstChild("CurrentRooms")
+	if not rooms then return nil end
+	local latest = tonumber(LP:GetAttribute("CurrentRoom"))
+	if latest and rooms:FindFirstChild(tostring(latest)) then
+		return rooms:FindFirstChild(tostring(latest))
+	end
+	local best, bestNum = nil, -1
+	for _, r in ipairs(rooms:GetChildren()) do
+		local n = tonumber(r.Name)
+		if n and n > bestNum then bestNum = n; best = r end
+	end
+	return best
+end
+
+local function findNextDoorModel()
+	local room = findCurrentRoom()
+	return room and room:FindFirstChild("Door") or nil
+end
+
+local function findNextDoorPart()
+	local door = findNextDoorModel()
+	if door then
+		local p = door:FindFirstChild("Door") or door:FindFirstChildWhichIsA("BasePart", true)
+		if p then return p end
+	end
+	local room = findCurrentRoom()
+	if not room then return nil end
+	for _, v in ipairs(room:GetDescendants()) do
+		if v:IsA("BasePart") and string.lower(v.Name):find("door") then
+			return v
+		end
+	end
+end
+
+local function findRoomKeyPart()
+	local room = findCurrentRoom()
+	if not room then return nil end
+	for _, v in ipairs(room:GetDescendants()) do
+		if v:IsA("BasePart") and string.lower(v.Name):find("key") then
+			return v
+		end
+	end
+end
+
+local function findNearestClosetPart()
+	local room = findCurrentRoom()
+	local r = root()
+	if not room or not r then return nil end
+	local best, bestDist = nil, math.huge
+	for _, v in ipairs(room:GetDescendants()) do
+		if v:IsA("Model") then
+			local ln = string.lower(v.Name)
+			if ln:find("wardrobe") or ln:find("closet") or ln:find("locker") then
+				local ok, cf = pcall(function() return v:GetPivot() end)
+				if ok then
+					local d = (cf.Position - r.Position).Magnitude
+					if d < bestDist then bestDist = d; best = cf end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function isDoorLocked(doorModel)
+	if not doorModel then return false end
+	if doorModel:GetAttribute("Locked") == true then return true end
+	for _, v in ipairs(doorModel:GetDescendants()) do
+		if v:IsA("ProximityPrompt") then
+			local txt = string.lower((v.ActionText or "") .. " " .. (v.ObjectText or ""))
+			if txt:find("lock") or txt:find("key") then return true end
+		end
+	end
+	return false
+end
+
+local function getPartFromInstance(inst)
+	if not inst then return nil end
+	if inst:IsA("BasePart") then return inst end
+	if inst:IsA("Model") then return inst.PrimaryPart or inst:FindFirstChildWhichIsA("BasePart", true) end
+	return inst:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function findScreechPos()
+	local cam = workspace.CurrentCamera
+	local candidates = {
+		workspace:FindFirstChild("Screech"),
+		cam and cam:FindFirstChild("Screech") or nil,
+	}
+	for _, obj in ipairs(candidates) do
+		if obj then
+			if obj:IsA("Model") then
+				local ok, cf = pcall(function() return obj:GetPivot() end)
+				if ok then return cf.Position end
+			elseif obj:IsA("BasePart") then
+				return obj.Position
+			else
+				local p = obj:FindFirstChildWhichIsA("BasePart", true)
+				if p then return p.Position end
+			end
+		end
+	end
+	return nil
+end
+
+local function triggerPromptSafe(prompt, burst)
+	if not prompt or not prompt.Parent then return false end
+	local origHold = prompt.HoldDuration
+	local origDist = prompt.MaxActivationDistance
+	local origLos = prompt.RequiresLineOfSight
+	pcall(function()
+		prompt.HoldDuration = 0
+		prompt.RequiresLineOfSight = false
+		if prompt.MaxActivationDistance < 40 then
+			prompt.MaxActivationDistance = 40
+		end
+	end)
+	local ok = false
+	if type(fireproximityprompt) == "function" then
+		ok = pcall(function() fireproximityprompt(prompt) end)
+		if burst then
+			task.wait(0.05)
+			pcall(function() fireproximityprompt(prompt) end)
+		end
+	end
+	pcall(function()
+		prompt.HoldDuration = origHold
+		prompt.MaxActivationDistance = origDist
+		prompt.RequiresLineOfSight = origLos
+	end)
+	return ok
+end
+
+local scanStatusText = ""
+local ScanBanner = Instance.new("TextLabel")
+ScanBanner.Size = UDim2.fromOffset(360, 26)
+ScanBanner.AnchorPoint = Vector2.new(0.5, 0)
+ScanBanner.Position = UDim2.new(0.5, 0, 0, 170)
+ScanBanner.BackgroundColor3 = P.side
+ScanBanner.TextColor3 = P.text
+ScanBanner.Font = Enum.Font.GothamBold
+ScanBanner.TextSize = 11
+ScanBanner.Visible = false
+ScanBanner.ZIndex = 1004
+ScanBanner.Parent = Gui
+corner(ScanBanner, 7)
+
+local function setScanStatus(txt)
+	scanStatusText = txt
+	ScanBanner.Text = tr("scan_prefix") .. txt
+	ScanBanner.Visible = true
+	task.delay(3, function()
+		if scanStatusText == txt then
+			ScanBanner.Visible = false
+		end
+	end)
+end
+
+local boxCooldown = {}
+local function openRoomBoxes(room, forceBurst)
+	if not room then return 0 end
+	local count = 0
+	local now = os.clock()
+	for _, v in ipairs(room:GetDescendants()) do
+		if v:IsA("ProximityPrompt") and isBoxPrompt(v) then
+			if forceBurst or not boxCooldown[v] or (now - boxCooldown[v]) > 0.4 then
+				boxCooldown[v] = now
+				if triggerPromptSafe(v, forceBurst) then
+					count += 1
+				end
+			end
+		end
+	end
+	return count
+end
+
+local coinCooldown = {}
+local function collectRoomCoins(room, forceBurst)
+	if not room then return 0 end
+	local r = root()
+	local count = 0
+	local now = os.clock()
+
+	for _, v in ipairs(room:GetDescendants()) do
+		if v:IsA("ProximityPrompt") and isCoinPrompt(v) then
+			if forceBurst or not coinCooldown[v] or (now - coinCooldown[v]) > 0.4 then
+				coinCooldown[v] = now
+				if triggerPromptSafe(v, forceBurst) then count += 1 end
+			end
+		elseif v:IsA("ClickDetector") and not isBlockedInstance(v.Parent) then
+			local n = string.lower((v.Parent and v.Parent.Name or "") .. " " .. v.Name)
+			for _, kw in ipairs(coinKeywords) do
+				if n:find(kw) then
+					if type(fireclickdetector) == "function" then
+						pcall(function() fireclickdetector(v); count += 1 end)
+					end
+					break
+				end
+			end
+		elseif v:IsA("TouchTransmitter") and r and not isBlockedInstance(v.Parent) then
+			local p = v.Parent
+			if p and p:IsA("BasePart") then
+				local n = string.lower(p.Name .. " " .. (p.Parent and p.Parent.Name or ""))
+				for _, kw in ipairs(coinKeywords) do
+					if n:find(kw) then
+						if type(firetouchinterest) == "function" then
+							pcall(function()
+								firetouchinterest(r, p, 0)
+								firetouchinterest(r, p, 1)
+								count += 1
+							end)
+						end
+						break
+					end
+				end
+			end
+		end
+	end
+	return count
+end
+
+local AlertBanner = Instance.new("TextLabel")
+AlertBanner.Size = UDim2.fromOffset(360, 34)
+AlertBanner.AnchorPoint = Vector2.new(0.5, 0)
+AlertBanner.Position = UDim2.new(0.5, 0, 0, 68)
+AlertBanner.BackgroundColor3 = P.topbar
+AlertBanner.TextColor3 = P.red
+AlertBanner.Font = Enum.Font.GothamBold
+AlertBanner.TextSize = 12
+AlertBanner.Visible = false
+AlertBanner.ZIndex = 1005
+AlertBanner.Parent = Gui
+corner(AlertBanner, 8)
+
+local DoorBanner = Instance.new("TextLabel")
+DoorBanner.Size = UDim2.fromOffset(420, 28)
+DoorBanner.AnchorPoint = Vector2.new(0.5, 0)
+DoorBanner.Position = UDim2.new(0.5, 0, 0, 106)
+DoorBanner.BackgroundColor3 = P.topbar
+DoorBanner.TextColor3 = Color3.fromRGB(74, 222, 128)
+DoorBanner.Font = Enum.Font.GothamBold
+DoorBanner.TextSize = 11
+DoorBanner.Visible = false
+DoorBanner.ZIndex = 1004
+DoorBanner.Parent = Gui
+corner(DoorBanner, 8)
+
+local BookBanner = Instance.new("TextLabel")
+BookBanner.Size = UDim2.fromOffset(420, 28)
+BookBanner.AnchorPoint = Vector2.new(0.5, 0)
+BookBanner.Position = UDim2.new(0.5, 0, 0, 138)
+BookBanner.BackgroundColor3 = P.card
+BookBanner.TextColor3 = Color3.fromRGB(250, 204, 21)
+BookBanner.Font = Enum.Font.GothamBold
+BookBanner.TextSize = 11
+BookBanner.Visible = false
+BookBanner.ZIndex = 1004
+BookBanner.Parent = Gui
+corner(BookBanner, 8)
+
+local ZBtn = Instance.new("TextButton")
+ZBtn.Size = UDim2.fromOffset(48, 48)
+ZBtn.Position = UDim2.new(0.5, -24, 0, 12)
+ZBtn.BackgroundColor3 = P.topbar; ZBtn.TextColor3 = P.red
+ZBtn.Font = Enum.Font.GothamBlack; ZBtn.TextSize = 21; ZBtn.Text = "Z"
+ZBtn.ZIndex = 999; ZBtn.Active = true; ZBtn.Parent = Gui; corner(ZBtn, 12)
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(575, 335)
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.Position = UDim2.fromScale(0.5, 0.54)
+Main.BackgroundColor3 = P.bg; Main.ClipsDescendants = true
+Main.ZIndex = 998; Main.Active = true; Main.Visible = true; Main.Parent = Gui
+corner(Main, 12)
+
+local UIScale = Instance.new("UIScale")
+UIScale.Scale = 1; UIScale.Parent = Main
+
+local Side = Instance.new("Frame")
+Side.Size = UDim2.new(0, 148, 1, 0); Side.BackgroundColor3 = P
