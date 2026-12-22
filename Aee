@@ -1,0 +1,1112 @@
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local Lighting = game:GetService("Lighting")
+local UIS = game:GetService("UserInputService")
+local VirtualUser = game:GetService("VirtualUser")
+
+local LP = Players.LocalPlayer
+if not LP then return end
+
+local function getParent()
+	local pg = LP:FindFirstChildOfClass("PlayerGui")
+	if type(gethui) == "function" then
+		local ok, h = pcall(gethui)
+		if ok and typeof(h) == "Instance" then
+			local okT = pcall(function()
+				local f = Instance.new("Folder")
+				f.Parent = h
+				f:Destroy()
+			end)
+			if okT then return h end
+		end
+	end
+	return pg
+end
+
+local parent = getParent()
+if not parent then return end
+
+if _G.ShadowHubCleanup then
+	pcall(_G.ShadowHubCleanup)
+	_G.ShadowHubCleanup = nil
+end
+
+local old = parent:FindFirstChild("ShadowHub_DOORS")
+if old then pcall(function() old:Destroy() end) end
+local oldLight = workspace:FindFirstChild("SH_PersonalLightPart")
+if oldLight then pcall(function() oldLight:Destroy() end) end
+
+local alive, connections = true, {}
+local function trackConn(c)
+	if c then table.insert(connections, c) end
+	return c
+end
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "ShadowHub_DOORS"
+Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = true
+Gui.DisplayOrder = 999999
+Gui.Parent = parent
+
+local function corner(o, r)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, r)
+	c.Parent = o
+end
+
+local P = {
+	bg = Color3.fromRGB(14, 9, 11),
+	side = Color3.fromRGB(22, 12, 15),
+	topbar = Color3.fromRGB(26, 14, 18),
+	card = Color3.fromRGB(32, 18, 22),
+	tabIdle = Color3.fromRGB(28, 16, 20),
+	tabActive = Color3.fromRGB(153, 27, 27),
+	red = Color3.fromRGB(220, 38, 38),
+	pillOff = Color3.fromRGB(58, 34, 40),
+	text = Color3.fromRGB(250, 250, 250),
+	muted = Color3.fromRGB(190, 155, 162),
+}
+
+local Lang = "TH"
+local T = {
+	TH = {
+		lang = "TH",
+		t_main = "หน้าหลัก", t_runs = "ด่านเฉพาะ", t_tp = "วาร์ป", t_move = "เคลื่อนที่", t_misc = "ตั้งค่า",
+		s_esp = "ESP และแจ้งเตือน", s_auto = "ออโต้", s_books = "หนังสือและรหัส", s_anti = "กันผีทุกด่าน",
+		s_utility = "ช่วยเล่นทุกด่าน", s_tp = "จุดวาร์ป", s_move = "ตัวละครและแสง", s_sys = "ระบบและหน้าตา",
+		esp_items = "ESP กุญแจและไอเทม", esp_doors = "ESP ประตูและตู้หลบภัย", esp_books = "ESP มองหนังสือและฟิวส์",
+		esp_entities = "ESP บอสและตัวอันตราย", book_tracker = "แถบแสดงเลขหนังสือและรหัส", door_tracker = "แถบสถานะกุญแจและประตู",
+		entity_alert = "แจ้งเตือนบอสและผี", auto_key = "ออโต้เก็บกุญแจในระยะใกล้", auto_door = "ออโต้เปิดประตูที่ปลดล็อกแล้ว",
+		auto_room_boxes = "ออโต้เปิดกล่องทั้งห้อง", auto_room_coins = "ออโต้เก็บเหรียญทั้งห้อง",
+		open_room_boxes = "เปิดกล่องทั้งห้องทันที", collect_room_coins = "เก็บเหรียญทั้งห้องทันที",
+		sweep_room_all = "กวาดเปิดกล่องและเก็บเหรียญทั้งห้อง", enter_open_boxes = "เข้าประตูแล้วเปิดกล่องทั้งห้อง",
+		auto_interact = "กดเก็บกล่อง ประตู กุญแจ และของใช้", anti_afk = "กันหลุด AFK",
+		look_screech = "หันหน้าไปหาสครีชทันที", smooth_screech = "หันกล้องหาสครีชแบบนุ่ม",
+		anti_screech = "กันสครีชในห้องมืด", anti_eyes = "กันอายส์ในห้องที่มีตา",
+		full_lamp = "ไฟฉายส่วนตัวรอบตัว", fullbright_fog = "ลดหมอกในห้องมืด",
+		tp_key = "วาร์ปไปหากุญแจในห้อง", tp_door = "วาร์ปไปหน้าประตูถัดไป", tp_closet = "วาร์ปไปตู้หลบภัยใกล้สุด",
+		save_pos = "บันทึกจุดปลอดภัย", load_pos = "กลับจุดปลอดภัย", speed = "ความเร็วเดิน", brightness = "ความสว่างแมพ",
+		inf_jump = "กระโดดไม่จำกัด", noclip = "ทะลุกำแพง", hover = "ลอยค้างกลางอากาศ", anti_void = "กันตกแมพ",
+		script_alpha = "ความจางสคริปต์", ui_alpha = "ความจาง UI", ui_scale = "ขนาด UI", reset = "รีเซ็ตทั้งหมด",
+		on = "เปิด", off = "ปิด", alert_prefix = "แจ้งเตือน : ", book_prefix = "หนังสือและรหัส : ",
+		door_prefix = "ประตู : ", locked = "ล็อก", unlocked = "พร้อมเปิด", no_key = "ไม่พบกุญแจ", has_key = "พบกุญแจ", scan_prefix = "สแกนห้อง : ",
+	},
+	EN = {
+		lang = "EN",
+		t_main = "Main", t_runs = "Special Rooms", t_tp = "Teleport", t_move = "Movement", t_misc = "Settings",
+		s_esp = "ESP & Alerts", s_auto = "Auto", s_books = "Books & Codes", s_anti = "Entity Guard",
+		s_utility = "Run Utility", s_tp = "Locations", s_move = "Character & Light", s_sys = "System & UI",
+		esp_items = "Keys & Items ESP", esp_doors = "Doors & Closets ESP", esp_books = "Books & Fuses ESP",
+		esp_entities = "Entities ESP", book_tracker = "Book & Code Tracker Bar", door_tracker = "Key & Door Status Bar",
+		entity_alert = "Entity Alert Banner", auto_key = "Auto Grab Nearby Key", auto_door = "Auto Open Unlocked Door",
+		auto_room_boxes = "Auto Open All Room Boxes", auto_room_coins = "Auto Collect Room Coins",
+		open_room_boxes = "Open All Boxes in Room", collect_room_coins = "Collect All Coins in Room",
+		sweep_room_all = "Sweep Boxes And Coins In Room", enter_open_boxes = "Enter Door Then Open Boxes",
+		auto_interact = "Auto Loot Boxes Doors Keys Gear", anti_afk = "Anti-AFK",
+		look_screech = "Snap Look At Screech", smooth_screech = "Smooth Screech Aim",
+		anti_screech = "Anti Screech", anti_eyes = "Anti Eyes", full_lamp = "Personal Lamp", fullbright_fog = "Clear Dark Fog",
+		tp_key = "TP to Room Key", tp_door = "TP to Next Door", tp_closet = "TP To Nearest Closet",
+		save_pos = "Save Safe Spot", load_pos = "Load Safe Spot", speed = "WalkSpeed", brightness = "Map Brightness",
+		inf_jump = "Infinite Jump", noclip = "NoClip", hover = "Hover Float", anti_void = "Anti-Void Recovery",
+		script_alpha = "Script Transparency", ui_alpha = "UI Transparency", ui_scale = "UI Scale", reset = "Reset All",
+		on = "ON", off = "OFF", alert_prefix = "Alert : ", book_prefix = "Books & Codes : ",
+		door_prefix = "Door : ", locked = "Locked", unlocked = "Ready", no_key = "No Key", has_key = "Key Found", scan_prefix = "Room Scan : ",
+	}
+}
+local function tr(k) return (T[Lang] and T[Lang][k]) or T.EN[k] or k end
+
+local origLighting = {
+	Brightness = Lighting.Brightness,
+	Ambient = Lighting.Ambient,
+	OutdoorAmbient = Lighting.OutdoorAmbient,
+	GlobalShadows = Lighting.GlobalShadows,
+}
+
+local S = {
+	EspItems = false, EspDoors = false, EspBooks = false, EspEntities = true,
+	BookTracker = true, DoorTracker = true, EntityAlert = true,
+	AutoKey = false, AutoDoor = false, AutoRoomBoxes = false, AutoRoomCoins = false, AutoInteract = false, AntiAfk = true,
+	LookScreech = true, SmoothScreech = true, AntiScreech = false, AntiEyes = false, FullLamp = false, FullbrightFog = false,
+	InfJump = false, NoClip = false, Hover = false, AntiVoid = true,
+	Speed = 16, Brightness = 2, SafeCF = nil,
+	ScriptAlpha = 0, UiAlpha = 0, UiScale = 100,
+}
+
+local activeHighlights = {}
+local function clearHighlights()
+	for hl in pairs(activeHighlights) do
+		if hl and hl.Parent then pcall(function() hl:Destroy() end) end
+		activeHighlights[hl] = nil
+	end
+end
+
+local function setHighlight(model, name, color, enabled)
+	if not model or not model:IsA("Model") then return end
+	local oldHL = model:FindFirstChild(name)
+	if enabled then
+		if not oldHL then
+			local ok, hl = pcall(function()
+				local h = Instance.new("Highlight")
+				h.Name = name
+				h.FillColor = color
+				h.FillTransparency = 0.42
+				h.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				h.Parent = model
+				return h
+			end)
+			if ok and hl then activeHighlights[hl] = true end
+		else
+			pcall(function() oldHL.FillColor = color end)
+		end
+	elseif oldHL then
+		activeHighlights[oldHL] = nil
+		pcall(function() oldHL:Destroy() end)
+	end
+end
+
+local function applyBrightness(val)
+	local v = math.clamp(val, 0, 10)
+	Lighting.GlobalShadows = v <= 2
+	Lighting.Brightness = v
+	local boost = math.clamp((v - 2) * 28, 0, 220)
+	if v <= 2 then
+		Lighting.Ambient = origLighting.Ambient
+		Lighting.OutdoorAmbient = origLighting.OutdoorAmbient
+	else
+		Lighting.Ambient = Color3.fromRGB(
+			math.clamp(origLighting.Ambient.R * 255 + boost, 0, 255),
+			math.clamp(origLighting.Ambient.G * 255 + boost, 0, 255),
+			math.clamp(origLighting.Ambient.B * 255 + boost, 0, 255)
+		)
+		Lighting.OutdoorAmbient = Color3.fromRGB(
+			math.clamp(origLighting.OutdoorAmbient.R * 255 + boost, 0, 255),
+			math.clamp(origLighting.OutdoorAmbient.G * 255 + boost, 0, 255),
+			math.clamp(origLighting.OutdoorAmbient.B * 255 + boost, 0, 255)
+		)
+	end
+end
+
+local function root()
+	local c = LP.Character
+	return c and c:FindFirstChild("HumanoidRootPart")
+end
+local function hum()
+	local c = LP.Character
+	return c and c:FindFirstChildOfClass("Humanoid")
+end
+
+local blockKeywords = { "wardrobe", "closet", "locker", "bed", "sofa", "couch", "chair", "seat", "bench", "hide" }
+local boxKeywords = { "chest", "box", "drawer", "cabinet", "dresser", "luggage", "trunk", "nightstand", "desk", "safe", "container" }
+local coinKeywords = { "gold", "coin", "cash", "bill", "stack", "pile", "money", "band", "bundle" }
+local allowKeywords = {
+	"chest", "box", "drawer", "cabinet", "dresser", "luggage", "trunk", "nightstand", "desk", "safe",
+	"door", "key", "lever", "fuse", "breaker", "lockpick", "lighter", "flashlight", "candle", "lantern",
+	"battery", "bandage", "vitamins", "shake", "crucifix", "gold", "coin", "note", "book", "code", "padlock"
+}
+
+local function hasKw(inst, list, depth)
+	local cur = inst
+	for _ = 1, depth do
+		if not cur or cur == workspace then break end
+		local n = string.lower(cur.Name)
+		if n:find("loot") then return false end
+		for _, kw in ipairs(list) do
+			if n:find(kw) then return true end
+		end
+		cur = cur.Parent
+	end
+	return false
+end
+
+local function isBlockedInstance(inst)
+	return inst and hasKw(inst, blockKeywords, 7) or false
+end
+
+local function isBlockedPrompt(p)
+	local c = string.lower((p.ActionText or "") .. " " .. (p.ObjectText or ""))
+	if c:find("hide") or c:find("sit") or c:find("enter") or c:find("climb") then return true end
+	for _, kw in ipairs(blockKeywords) do
+		if c:find(kw) then return true end
+	end
+	return isBlockedInstance(p.Parent)
+end
+
+local function matchPrompt(p, list, depth)
+	if isBlockedPrompt(p) then return false end
+	local c = string.lower((p.ActionText or "") .. " " .. (p.ObjectText or ""))
+	for _, kw in ipairs(list) do
+		if c:find(kw) then return true end
+	end
+	return hasKw(p.Parent, list, depth)
+end
+
+local function isBoxPrompt(p) return matchPrompt(p, boxKeywords, 7) end
+local function isCoinPrompt(p) return matchPrompt(p, coinKeywords, 7) end
+local function isAllowedLootPrompt(p) return matchPrompt(p, allowKeywords, 7) end
+local function isKeyPrompt(p) return matchPrompt(p, { "key" }, 5) end
+
+local function findCurrentRoom()
+	local rooms = workspace:FindFirstChild("CurrentRooms")
+	if not rooms then return nil end
+	local latest = tonumber(LP:GetAttribute("CurrentRoom"))
+	if latest and rooms:FindFirstChild(tostring(latest)) then
+		return rooms:FindFirstChild(tostring(latest))
+	end
+	local best, bestNum = nil, -1
+	for _, r in ipairs(rooms:GetChildren()) do
+		local n = tonumber(r.Name)
+		if n and n > bestNum then bestNum = n; best = r end
+	end
+	return best
+end
+
+local function findNextDoorModel()
+	local rm = findCurrentRoom()
+	return rm and rm:FindFirstChild("Door") or nil
+end
+
+local function findNextDoorPart()
+	local d = findNextDoorModel()
+	if d then return d:FindFirstChild("Door") or d:FindFirstChildWhichIsA("BasePart", true) end
+	local rm = findCurrentRoom()
+	if not rm then return nil end
+	for _, v in ipairs(rm:GetDescendants()) do
+		if v:IsA("BasePart") and string.lower(v.Name):find("door") then return v end
+	end
+end
+
+local function findRoomKeyPart()
+	local rm = findCurrentRoom()
+	if not rm then return nil end
+	for _, v in ipairs(rm:GetDescendants()) do
+		if v:IsA("BasePart") and string.lower(v.Name):find("key") then return v end
+	end
+end
+
+local function findNearestClosetPart()
+	local rm, r = findCurrentRoom(), root()
+	if not rm or not r then return nil end
+	local best, dist = nil, math.huge
+	for _, v in ipairs(rm:GetDescendants()) do
+		if v:IsA("Model") then
+			local ln = string.lower(v.Name)
+			if ln:find("wardrobe") or ln:find("closet") or ln:find("locker") then
+				local ok, cf = pcall(function() return v:GetPivot() end)
+				if ok then
+					local d = (cf.Position - r.Position).Magnitude
+					if d < dist then dist = d; best = cf end
+				end
+			end
+		end
+	end
+	return best
+end
+
+local function isDoorLocked(dm)
+	if not dm then return false end
+	if dm:GetAttribute("Locked") == true then return true end
+	for _, v in ipairs(dm:GetDescendants()) do
+		if v:IsA("ProximityPrompt") then
+			local t = string.lower((v.ActionText or "") .. " " .. (v.ObjectText or ""))
+			if t:find("lock") or t:find("key") then return true end
+		end
+	end
+	return false
+end
+
+local function getPartFromInstance(inst)
+	if not inst then return nil end
+	if inst:IsA("BasePart") then return inst end
+	if inst:IsA("Model") then return inst.PrimaryPart or inst:FindFirstChildWhichIsA("BasePart", true) end
+	return inst:FindFirstChildWhichIsA("BasePart", true)
+end
+
+local function findScreechPos()
+	local cam = workspace.CurrentCamera
+	for _, obj in ipairs({ workspace:FindFirstChild("Screech"), cam and cam:FindFirstChild("Screech") or nil }) do
+		if obj then
+			if obj:IsA("Model") then
+				local ok, cf = pcall(function() return obj:GetPivot() end)
+				if ok then return cf.Position end
+			elseif obj:IsA("BasePart") then
+				return obj.Position
+			else
+				local p = obj:FindFirstChildWhichIsA("BasePart", true)
+				if p then return p.Position end
+			end
+		end
+	end
+end
+
+local function triggerPromptSafe(prompt, burst)
+	if not prompt or not prompt.Parent then return false end
+	local oh, od, ol = prompt.HoldDuration, prompt.MaxActivationDistance, prompt.RequiresLineOfSight
+	pcall(function()
+		prompt.HoldDuration = 0
+		prompt.RequiresLineOfSight = false
+		if prompt.MaxActivationDistance < 40 then
+			prompt.MaxActivationDistance = 40
+		end
+	end)
+	local ok = false
+	if type(fireproximityprompt) == "function" then
+		ok = pcall(function() fireproximityprompt(prompt) end)
+		if burst then
+			task.wait(0.05)
+			pcall(function() fireproximityprompt(prompt) end)
+		end
+	end
+	pcall(function()
+		prompt.HoldDuration = oh
+		prompt.MaxActivationDistance = od
+		prompt.RequiresLineOfSight = ol
+	end)
+	return ok
+end
+local function makeBanner(y, h, col, z)
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.fromOffset(420, h)
+	l.AnchorPoint = Vector2.new(0.5, 0)
+	l.Position = UDim2.new(0.5, 0, 0, y)
+	l.BackgroundColor3 = P.topbar
+	l.TextColor3 = col
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 11
+	l.Visible = false
+	l.ZIndex = z
+	l.Parent = Gui
+	corner(l, 8)
+	return l
+end
+
+local AlertBanner = makeBanner(68, 34, P.red, 1005)
+local DoorBanner = makeBanner(106, 28, Color3.fromRGB(74, 222, 128), 1004)
+local BookBanner = makeBanner(138, 28, Color3.fromRGB(250, 204, 21), 1004)
+local ScanBanner = makeBanner(170, 26, P.text, 1004)
+ScanBanner.BackgroundColor3 = P.side
+
+local scanStatusText = ""
+local function setScanStatus(txt)
+	if not alive then return end
+	scanStatusText = txt
+	ScanBanner.Text = tr("scan_prefix") .. txt
+	ScanBanner.Visible = true
+	task.delay(3, function()
+		if alive and scanStatusText == txt then
+			ScanBanner.Visible = false
+		end
+	end)
+end
+
+local boxCd, coinCd = {}, {}
+local function openRoomBoxes(room, burst)
+	if not room then return 0 end
+	local c, now = 0, os.clock()
+	for _, v in ipairs(room:GetDescendants()) do
+		if v:IsA("ProximityPrompt") and isBoxPrompt(v) and (burst or not boxCd[v] or (now - boxCd[v]) > 0.4) then
+			boxCd[v] = now
+			if triggerPromptSafe(v, burst) then c += 1 end
+		end
+	end
+	return c
+end
+
+local function collectRoomCoins(room, burst)
+	if not room then return 0 end
+	local r, c, now = root(), 0, os.clock()
+	for _, v in ipairs(room:GetDescendants()) do
+		if v:IsA("ProximityPrompt") and isCoinPrompt(v) and (burst or not coinCd[v] or (now - coinCd[v]) > 0.4) then
+			coinCd[v] = now
+			if triggerPromptSafe(v, burst) then c += 1 end
+		elseif v:IsA("ClickDetector") and not isBlockedInstance(v.Parent) and type(fireclickdetector) == "function" then
+			local n = string.lower((v.Parent and v.Parent.Name or "") .. " " .. v.Name)
+			for _, kw in ipairs(coinKeywords) do
+				if n:find(kw) then
+					pcall(function() fireclickdetector(v); c += 1 end)
+					break
+				end
+			end
+		elseif v:IsA("TouchTransmitter") and r and not isBlockedInstance(v.Parent) and type(firetouchinterest) == "function" then
+			local p = v.Parent
+			if p and p:IsA("BasePart") then
+				local n = string.lower(p.Name .. " " .. (p.Parent and p.Parent.Name or ""))
+				for _, kw in ipairs(coinKeywords) do
+					if n:find(kw) then
+						pcall(function()
+							firetouchinterest(r, p, 0)
+							firetouchinterest(r, p, 1)
+							c += 1
+						end)
+						break
+					end
+				end
+			end
+		end
+	end
+	return c
+end
+
+local ZBtn = Instance.new("TextButton")
+ZBtn.Size = UDim2.fromOffset(48, 48)
+ZBtn.Position = UDim2.new(0.5, -24, 0, 12)
+ZBtn.BackgroundColor3 = P.topbar
+ZBtn.TextColor3 = P.red
+ZBtn.Font = Enum.Font.GothamBlack
+ZBtn.TextSize = 21
+ZBtn.Text = "Z"
+ZBtn.ZIndex = 999
+ZBtn.Active = true
+ZBtn.Parent = Gui
+corner(ZBtn, 12)
+
+local Main = Instance.new("Frame")
+Main.Size = UDim2.fromOffset(575, 335)
+Main.AnchorPoint = Vector2.new(0.5, 0.5)
+Main.Position = UDim2.fromScale(0.5, 0.54)
+Main.BackgroundColor3 = P.bg
+Main.ClipsDescendants = true
+Main.ZIndex = 998
+Main.Active = true
+Main.Visible = true
+Main.Parent = Gui
+corner(Main, 12)
+
+local UIScale = Instance.new("UIScale")
+UIScale.Scale = 1
+UIScale.Parent = Main
+
+local Side = Instance.new("Frame")
+Side.Size = UDim2.new(0, 148, 1, 0)
+Side.BackgroundColor3 = P.side
+Side.ZIndex = 998
+Side.Parent = Main
+
+local Brand = Instance.new("TextLabel")
+Brand.Size = UDim2.new(1, -14, 0, 40)
+Brand.Position = UDim2.fromOffset(12, 2)
+Brand.BackgroundTransparency = 1
+Brand.TextXAlignment = Enum.TextXAlignment.Left
+Brand.TextColor3 = P.red
+Brand.Font = Enum.Font.GothamBlack
+Brand.TextSize = 15
+Brand.Text = "SHADOW HUB"
+Brand.ZIndex = 999
+Brand.Parent = Side
+
+local Nav = Instance.new("ScrollingFrame")
+Nav.Size = UDim2.new(1, -10, 1, -50)
+Nav.Position = UDim2.fromOffset(5, 44)
+Nav.BackgroundTransparency = 1
+Nav.ScrollBarThickness = 2
+Nav.AutomaticCanvasSize = Enum.AutomaticSize.Y
+Nav.CanvasSize = UDim2.new(0, 0, 0, 0)
+Nav.ZIndex = 999
+Nav.Parent = Side
+local NavLay = Instance.new("UIListLayout")
+NavLay.Padding = UDim.new(0, 5)
+NavLay.SortOrder = Enum.SortOrder.LayoutOrder
+NavLay.Parent = Nav
+
+local Top = Instance.new("Frame")
+Top.Size = UDim2.new(1, -148, 0, 40)
+Top.Position = UDim2.fromOffset(148, 0)
+Top.BackgroundColor3 = P.topbar
+Top.ZIndex = 998
+Top.Parent = Main
+
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, -120, 1, 0)
+Title.Position = UDim2.fromOffset(14, 0)
+Title.BackgroundTransparency = 1
+Title.TextXAlignment = Enum.TextXAlignment.Left
+Title.TextColor3 = P.text
+Title.Font = Enum.Font.GothamBold
+Title.TextSize = 13
+Title.Text = tr("t_main")
+Title.ZIndex = 999
+Title.Parent = Top
+
+local function topBtn(x, w, txt, col)
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.fromOffset(w, 26)
+	b.Position = UDim2.new(1, x, 0.5, -13)
+	b.BackgroundColor3 = col
+	b.TextColor3 = P.text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 11
+	b.Text = txt
+	b.ZIndex = 999
+	b.Parent = Top
+	corner(b, 6)
+	return b
+end
+local LangBtn, MinBtn, CloseBtn = topBtn(-88, 48, tr("lang"), P.card), topBtn(-60, 26, "-", P.card), topBtn(-30, 26, "X", P.red)
+
+local collapsed = false
+trackConn(MinBtn.MouseButton1Click:Connect(function()
+	collapsed = not collapsed
+	Main.Size = collapsed and UDim2.fromOffset(575, 40) or UDim2.fromOffset(575, 335)
+	Side.Visible = not collapsed
+end))
+trackConn(CloseBtn.MouseButton1Click:Connect(function() Main.Visible = false end))
+
+local Body = Instance.new("Frame")
+Body.Size = UDim2.new(1, -164, 1, -54)
+Body.Position = UDim2.fromOffset(156, 48)
+Body.BackgroundTransparency = 1
+Body.ZIndex = 998
+Body.Parent = Main
+local uiElements, tabs, pages, i18n, toggleSetters, order, firstKey = {}, {}, {}, {}, {}, 0, nil
+local function applyAppearance()
+	local sA, uA = math.clamp(S.ScriptAlpha / 100, 0, 0.85), math.clamp(S.UiAlpha / 100, 0, 0.85)
+	Main.BackgroundTransparency = sA
+	Side.BackgroundTransparency = math.clamp(sA * 0.85, 0, 0.85)
+	Top.BackgroundTransparency = math.clamp(sA * 0.85, 0, 0.85)
+	ZBtn.BackgroundTransparency = math.clamp(sA * 0.5, 0, 0.7)
+	for _, it in ipairs(uiElements) do
+		if it.kind == "card" then
+			it.obj.BackgroundTransparency = uA
+		elseif it.kind == "tab" then
+			it.obj.BackgroundTransparency = math.clamp(uA * 0.7, 0, 0.75)
+		end
+	end
+	UIScale.Scale = math.clamp(S.UiScale / 100, 0.65, 1.35)
+end
+
+local function addSection(p, k)
+	order += 1
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, 0, 0, 18)
+	l.BackgroundTransparency = 1
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextColor3 = P.muted
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 10
+	l.LayoutOrder = order
+	l.ZIndex = 999
+	l.Parent = p
+	local function s() l.Text = string.upper(tr(k)) end
+	s(); table.insert(i18n, s)
+end
+
+local function addDivider(p)
+	order += 1
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 2)
+	f.BackgroundColor3 = P.red
+	f.BackgroundTransparency = 0.35
+	f.BorderSizePixel = 0
+	f.LayoutOrder = order
+	f.ZIndex = 999
+	f.Parent = p
+end
+
+local function addTab(k)
+	order += 1
+	local p = Instance.new("ScrollingFrame")
+	p.Size = UDim2.fromScale(1, 1)
+	p.BackgroundTransparency = 1
+	p.ScrollBarThickness = 3
+	p.AutomaticCanvasSize = Enum.AutomaticSize.Y
+	p.CanvasSize = UDim2.new(0, 0, 0, 0)
+	p.Visible = (firstKey == nil)
+	p.ZIndex = 999
+	p.Parent = Body
+	local lay = Instance.new("UIListLayout")
+	lay.Padding = UDim.new(0, 7)
+	lay.SortOrder = Enum.SortOrder.LayoutOrder
+	lay.Parent = p
+	pages[k] = p
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, 0, 0, 32)
+	b.BackgroundColor3 = (firstKey == nil) and P.tabActive or P.tabIdle
+	b.TextXAlignment = Enum.TextXAlignment.Left
+	b.TextColor3 = P.text
+	b.Font = Enum.Font.GothamSemibold
+	b.TextSize = 12
+	b.LayoutOrder = order
+	b.ZIndex = 1000
+	b.Parent = Nav
+	corner(b, 7)
+	table.insert(uiElements, { kind = "tab", obj = b })
+	local function s() b.Text = "   " .. tr(k) end
+	s(); table.insert(i18n, s); table.insert(tabs, { b = b, key = k })
+	trackConn(b.MouseButton1Click:Connect(function()
+		Title.Text = tr(k)
+		for _, t in ipairs(tabs) do
+			t.b.BackgroundColor3 = (t.key == k) and P.tabActive or P.tabIdle
+		end
+		for n, pg in pairs(pages) do pg.Visible = (n == k) end
+	end))
+	if not firstKey then firstKey = k end
+	return p
+end
+
+local function addToggle(p, k, def, cb)
+	order += 1
+	local on = def or false
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 38)
+	f.BackgroundColor3 = P.card
+	f.LayoutOrder = order
+	f.ZIndex = 999
+	f.Parent = p
+	corner(f, 8)
+	table.insert(uiElements, { kind = "card", obj = f })
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, -80, 1, 0)
+	l.Position = UDim2.fromOffset(12, 0)
+	l.BackgroundTransparency = 1
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextColor3 = P.text
+	l.Font = Enum.Font.GothamSemibold
+	l.TextSize = 12
+	l.ZIndex = 1000
+	l.Parent = f
+	local pill = Instance.new("TextButton")
+	pill.Size = UDim2.fromOffset(54, 24)
+	pill.Position = UDim2.new(1, -64, 0.5, -12)
+	pill.Font = Enum.Font.GothamBold
+	pill.TextSize = 11
+	pill.TextColor3 = P.text
+	pill.ZIndex = 1000
+	pill.Parent = f
+	corner(pill, 12)
+	local function s()
+		l.Text = tr(k)
+		pill.Text = on and tr("on") or tr("off")
+		pill.BackgroundColor3 = on and P.red or P.pillOff
+	end
+	s(); table.insert(i18n, s)
+	toggleSetters[k] = function(v, fire)
+		on = v and true or false
+		s()
+		if fire and cb then pcall(cb, on) end
+	end
+	trackConn(pill.MouseButton1Click:Connect(function()
+		on = not on
+		s()
+		if cb then pcall(cb, on) end
+	end))
+end
+
+local function addButton(p, k, cb)
+	order += 1
+	local b = Instance.new("TextButton")
+	b.Size = UDim2.new(1, 0, 0, 36)
+	b.BackgroundColor3 = P.card
+	b.TextColor3 = P.text
+	b.Font = Enum.Font.GothamBold
+	b.TextSize = 12
+	b.LayoutOrder = order
+	b.ZIndex = 1000
+	b.Parent = p
+	corner(b, 8)
+	table.insert(uiElements, { kind = "card", obj = b })
+	local function s() b.Text = tr(k) end
+	s(); table.insert(i18n, s)
+	trackConn(b.MouseButton1Click:Connect(function() if cb then pcall(cb) end end))
+end
+
+local function addSlider(p, k, minV, maxV, def, cb)
+	order += 1
+	local val = def or minV
+	local f = Instance.new("Frame")
+	f.Size = UDim2.new(1, 0, 0, 48)
+	f.BackgroundColor3 = P.card
+	f.LayoutOrder = order
+	f.ZIndex = 999
+	f.Parent = p
+	corner(f, 8)
+	table.insert(uiElements, { kind = "card", obj = f })
+	local l = Instance.new("TextLabel")
+	l.Size = UDim2.new(1, -16, 0, 20)
+	l.Position = UDim2.fromOffset(10, 4)
+	l.BackgroundTransparency = 1
+	l.TextXAlignment = Enum.TextXAlignment.Left
+	l.TextColor3 = P.text
+	l.Font = Enum.Font.GothamBold
+	l.TextSize = 11
+	l.ZIndex = 1000
+	l.Parent = f
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.new(1, -20, 0, 8)
+	bar.Position = UDim2.fromOffset(10, 30)
+	bar.BackgroundColor3 = P.pillOff
+	bar.ZIndex = 1000
+	bar.Parent = f
+	corner(bar, 4)
+	local fill = Instance.new("Frame")
+	fill.Size = UDim2.fromScale((val - minV) / math.max(1, maxV - minV), 1)
+	fill.BackgroundColor3 = P.red
+	fill.ZIndex = 1001
+	fill.Parent = bar
+	corner(fill, 4)
+	local function s() l.Text = tr(k) .. " : " .. tostring(val) end
+	s(); table.insert(i18n, s)
+	local drag = false
+	local function setX(x)
+		local a = math.clamp((x - bar.AbsolutePosition.X) / math.max(1, bar.AbsoluteSize.X), 0, 1)
+		val = math.floor(minV + (maxV - minV) * a + 0.5)
+		fill.Size = UDim2.fromScale(a, 1)
+		s()
+		if cb then pcall(cb, val) end
+	end
+	trackConn(bar.InputBegan:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			drag = true; setX(i.Position.X)
+		end
+	end))
+	trackConn(UIS.InputChanged:Connect(function(i)
+		if drag and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			setX(i.Position.X)
+		end
+	end))
+	trackConn(UIS.InputEnded:Connect(function(i)
+		if i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch then
+			drag = false
+		end
+	end))
+end
+
+local pMain, pRuns, pTp, pMove, pMisc = addTab("t_main"), addTab("t_runs"), addTab("t_tp"), addTab("t_move"), addTab("t_misc")
+addSection(pMain, "s_esp")
+addToggle(pMain, "esp_items", false, function(v) S.EspItems = v end)
+addToggle(pMain, "esp_doors", false, function(v) S.EspDoors = v end)
+addToggle(pMain, "esp_entities", true, function(v) S.EspEntities = v end)
+addToggle(pMain, "door_tracker", true, function(v) S.DoorTracker = v; DoorBanner.Visible = false end)
+addToggle(pMain, "entity_alert", true, function(v) S.EntityAlert = v; AlertBanner.Visible = false end)
+
+addSection(pMain, "s_auto")
+local sweeping = false
+addButton(pMain, "sweep_room_all", function()
+	if sweeping then return end
+	sweeping = true
+	task.spawn(function()
+		local rm = findCurrentRoom()
+		local b = openRoomBoxes(rm, true)
+		task.wait(0.25)
+		local c = collectRoomCoins(rm, true)
+		setScanStatus("All " .. tostring(b + c))
+		sweeping = false
+	end)
+end)
+addButton(pMain, "open_room_boxes", function() setScanStatus("Boxes " .. tostring(openRoomBoxes(findCurrentRoom(), true))) end)
+addButton(pMain, "collect_room_coins", function() setScanStatus("Coins " .. tostring(collectRoomCoins(findCurrentRoom(), true))) end)
+addButton(pMain, "enter_open_boxes", function()
+	local r, d = root(), findNextDoorPart()
+	if r and d then
+		r.CFrame = d.CFrame * CFrame.new(0, 0, -4) + Vector3.new(0, 2, 0)
+		local dm = findNextDoorModel()
+		if dm and not isDoorLocked(dm) then
+			for _, v in ipairs(dm:GetDescendants()) do
+				if v:IsA("ProximityPrompt") then triggerPromptSafe(v, false) end
+			end
+		end
+		task.delay(0.45, function()
+			if not alive then return end
+			local rm = findCurrentRoom()
+			setScanStatus("Boxes " .. tostring(openRoomBoxes(rm, true)) .. " Coins " .. tostring(collectRoomCoins(rm, true)))
+		end)
+	end
+end)
+addToggle(pMain, "auto_room_boxes", false, function(v) S.AutoRoomBoxes = v end)
+addToggle(pMain, "auto_room_coins", false, function(v) S.AutoRoomCoins = v end)
+addToggle(pMain, "auto_key", false, function(v) S.AutoKey = v end)
+addToggle(pMain, "auto_door", false, function(v) S.AutoDoor = v end)
+addToggle(pMain, "auto_interact", false, function(v) S.AutoInteract = v end)
+addToggle(pMain, "anti_afk", true, function(v) S.AntiAfk = v end)
+
+addSection(pRuns, "s_books")
+addToggle(pRuns, "esp_books", false, function(v) S.EspBooks = v end)
+addToggle(pRuns, "book_tracker", true, function(v) S.BookTracker = v; BookBanner.Visible = false end)
+addDivider(pRuns)
+addSection(pRuns, "s_anti")
+addToggle(pRuns, "look_screech", true, function(v) S.LookScreech = v end)
+addToggle(pRuns, "smooth_screech", true, function(v) S.SmoothScreech = v end)
+addToggle(pRuns, "anti_screech", false, function(v) S.AntiScreech = v end)
+addToggle(pRuns, "anti_eyes", false, function(v) S.AntiEyes = v end)
+addDivider(pRuns)
+addSection(pRuns, "s_utility")
+addToggle(pRuns, "full_lamp", false, function(v) S.FullLamp = v end)
+addToggle(pRuns, "fullbright_fog", false, function(v) S.FullbrightFog = v end)
+
+addSection(pTp, "s_tp")
+addButton(pTp, "tp_key", function() local r, k = root(), findRoomKeyPart(); if r and k then r.CFrame = k.CFrame + Vector3.new(0, 2.5, 0) end end)
+addButton(pTp, "tp_door", function() local r, d = root(), findNextDoorPart(); if r and d then r.CFrame = d.CFrame * CFrame.new(0, 0, -4) + Vector3.new(0, 2, 0) end end)
+addButton(pTp, "tp_closet", function() local r, cf = root(), findNearestClosetPart(); if r and cf then r.CFrame = cf * CFrame.new(0, 0, -3) + Vector3.new(0, 1.5, 0) end end)
+addButton(pTp, "save_pos", function() local r = root(); if r then S.SafeCF = r.CFrame end end)
+addButton(pTp, "load_pos", function() local r = root(); if r and S.SafeCF then r.CFrame = S.SafeCF end end)
+
+addSection(pMove, "s_move")
+addSlider(pMove, "speed", 16, 30, 16, function(v) S.Speed = v; local h = hum(); if h then h.WalkSpeed = v end end)
+addSlider(pMove, "brightness", 0, 10, 2, function(v) S.Brightness = v; applyBrightness(v) end)
+addToggle(pMove, "inf_jump", false, function(v) S.InfJump = v end)
+addToggle(pMove, "noclip", false, function(v) S.NoClip = v end)
+addToggle(pMove, "hover", false, function(v) S.Hover = v end)
+addToggle(pMove, "anti_void", true, function(v) S.AntiVoid = v end)
+
+addSection(pMisc, "s_sys")
+addSlider(pMisc, "script_alpha", 0, 80, 0, function(v) S.ScriptAlpha = v; applyAppearance() end)
+addSlider(pMisc, "ui_alpha", 0, 80, 0, function(v) S.UiAlpha = v; applyAppearance() end)
+addSlider(pMisc, "ui_scale", 70, 125, 100, function(v) S.UiScale = v; applyAppearance() end)
+addButton(pMisc, "reset", function()
+	S.EspItems, S.EspDoors, S.EspBooks, S.EspEntities, S.AutoRoomBoxes, S.AutoRoomCoins, S.AutoKey, S.AutoDoor, S.AutoInteract = false, false, false, false, false, false, false, false, false
+	S.LookScreech, S.SmoothScreech, S.AntiScreech, S.AntiEyes, S.FullLamp, S.FullbrightFog, S.InfJump, S.NoClip, S.Hover = false, true, false, false, false, false, false, false, false
+	S.Speed, S.Brightness, S.ScriptAlpha, S.UiAlpha, S.UiScale = 16, origLighting.Brightness, 0, 0, 100
+	for k, fn in pairs(toggleSetters) do fn(k == "smooth_screech", false) end
+	clearHighlights()
+	applyBrightness(S.Brightness)
+	applyAppearance()
+	local h = hum()
+	if h then h.WalkSpeed = 16 end
+end)
+applyAppearance()
+trackConn(LangBtn.MouseButton1Click:Connect(function()
+	Lang = (Lang == "TH") and "EN" or "TH"
+	LangBtn.Text = tr("lang")
+	for _, fn in ipairs(i18n) do fn() end
+	for _, t in ipairs(tabs) do
+		if pages[t.key] and pages[t.key].Visible then Title.Text = tr(t.key) end
+	end
+end))
+
+local function toggleUI()
+	if collapsed then
+		collapsed = false
+		Main.Size = UDim2.fromOffset(575, 335)
+		Side.Visible = true
+		Main.Visible = true
+	else
+		Main.Visible = not Main.Visible
+	end
+	if Main.Visible then Main.Position = UDim2.fromScale(0.5, 0.54) end
+end
+
+do
+	local down, moved, sIn, sPos = false, false, Vector2.zero, Vector2.zero
+	local function ptr(i) return i.UserInputType == Enum.UserInputType.MouseButton1 or i.UserInputType == Enum.UserInputType.Touch end
+	trackConn(ZBtn.InputBegan:Connect(function(i)
+		if ptr(i) then
+			down, moved = true, false
+			sIn = Vector2.new(i.Position.X, i.Position.Y)
+			sPos = ZBtn.AbsolutePosition
+		end
+	end))
+	trackConn(UIS.InputChanged:Connect(function(i)
+		if down and (i.UserInputType == Enum.UserInputType.MouseMovement or i.UserInputType == Enum.UserInputType.Touch) then
+			local d = Vector2.new(i.Position.X, i.Position.Y) - sIn
+			if d.Magnitude > 7 then moved = true end
+			if moved then
+				local vp = workspace.CurrentCamera and workspace.CurrentCamera.ViewportSize or Vector2.new(1280, 720)
+				ZBtn.Position = UDim2.fromOffset(
+					math.clamp(sPos.X + d.X, 4, math.max(4, vp.X - ZBtn.AbsoluteSize.X - 4)),
+					math.clamp(sPos.Y + d.Y, 4, math.max(4, vp.Y - ZBtn.AbsoluteSize.Y - 4))
+				)
+			end
+		end
+	end))
+	trackConn(UIS.InputEnded:Connect(function(i)
+		if down and ptr(i) then
+			local click = not moved
+			down, moved = false, false
+			if click then toggleUI() end
+		end
+	end))
+end
+
+trackConn(LP.Idled:Connect(function()
+	if S.AntiAfk then
+		pcall(function() VirtualUser:CaptureController(); VirtualUser:ClickButton2(Vector2.new()) end)
+	end
+end))
+trackConn(UIS.JumpRequest:Connect(function()
+	if S.InfJump then
+		local h = hum()
+		if h then h:ChangeState(Enum.HumanoidStateType.Jumping) end
+	end
+end))
+
+local personalLightPart = Instance.new("Part")
+personalLightPart.Name = "SH_PersonalLightPart"
+personalLightPart.Size = Vector3.new(1, 1, 1)
+personalLightPart.Transparency = 1
+personalLightPart.Anchored = true
+personalLightPart.CanCollide = false
+personalLightPart.CastShadow = false
+personalLightPart.Parent = workspace
+
+local pointLight = Instance.new("PointLight")
+pointLight.Range = 38
+pointLight.Brightness = 3.4
+pointLight.Color = Color3.fromRGB(255, 238, 225)
+pointLight.Parent = personalLightPart
+local wasNoClip, hoverY = false, nil
+
+trackConn(RunService.Heartbeat:Connect(function(dt)
+	if not alive then return end
+	local c, r, h = LP.Character, root(), hum()
+	if not c or not r or not h or h.Health <= 0 then hoverY = nil; return end
+	if h.WalkSpeed ~= S.Speed and S.Speed > 16 then h.WalkSpeed = S.Speed end
+	personalLightPart.CFrame = r.CFrame * CFrame.new(0, 2, 0)
+	pointLight.Enabled = S.FullLamp
+	if S.FullbrightFog then
+		for _, v in ipairs(Lighting:GetChildren()) do
+			if v:IsA("Atmosphere") then v.Density = 0 end
+		end
+	end
+	if S.LookScreech then
+		local sp, cam = findScreechPos(), workspace.CurrentCamera
+		if sp and cam and cam.CameraType == Enum.CameraType.Custom then
+			local tcf = CFrame.lookAt(cam.CFrame.Position, sp)
+			cam.CFrame = S.SmoothScreech and cam.CFrame:Lerp(tcf, math.clamp(dt * 18, 0.25, 1)) or tcf
+			local lxz = Vector3.new(sp.X, r.Position.Y, sp.Z)
+			if (lxz - r.Position).Magnitude > 0.1 then r.CFrame = CFrame.lookAt(r.Position, lxz) end
+		end
+	end
+	if S.AntiScreech then
+		local sc = workspace:FindFirstChild("Screech")
+		if sc then pcall(function() sc:Destroy() end) end
+	end
+	if S.AntiEyes then
+		local ey = workspace:FindFirstChild("Eyes")
+		if ey then
+			local cam = workspace.CurrentCamera
+			if cam and cam.CameraType == Enum.CameraType.Custom then
+				local ok, cf = pcall(function() return ey:GetPivot() end)
+				if ok then
+					local _, vis = cam:WorldToViewportPoint(cf.Position)
+					if vis then cam.CFrame = cam.CFrame * CFrame.Angles(0, math.rad(180), 0) end
+				end
+			end
+		end
+	end
+	if S.AntiVoid and r.Position.Y < -40 and S.SafeCF then
+		r.AssemblyLinearVelocity = Vector3.zero
+		r.CFrame = S.SafeCF
+	end
+	local noclip = S.NoClip or S.Hover
+	if noclip then
+		wasNoClip = true
+		for _, v in ipairs(c:GetDescendants()) do
+			if v:IsA("BasePart") then v.CanCollide = false end
+		end
+	elseif wasNoClip then
+		wasNoClip = false
+		for _, v in ipairs(c:GetDescendants()) do
+			if v:IsA("BasePart") and v.Name ~= "HumanoidRootPart" then v.CanCollide = true end
+		end
+	end
+	if S.Hover then
+		hoverY = hoverY or r.Position.Y
+		r.AssemblyLinearVelocity = Vector3.zero
+		r.CFrame = CFrame.new(r.Position.X, hoverY, r.Position.Z) * CFrame.Angles(0, select(2, r.CFrame:ToOrientation()), 0)
+	else
+		hoverY = nil
+	end
+end))
+
+local entities = { "RushMoving", "AmbushMoving", "Eyes", "Screech", "A60", "A120", "SeekMoving", "FigureRig" }
+local function collectBookClues(rooms)
+	local clues, seen = {}, {}
+	for _, rm in ipairs(rooms:GetChildren()) do
+		for _, v in ipairs(rm:GetDescendants()) do
+			if v:IsA("TextLabel") or v:IsA("TextBox") then
+				local txt = string.match(v.Text or "", "%d+")
+				local ln = string.lower(v.Name .. " " .. (v.Parent and v.Parent.Name or ""))
+				if txt and #txt <= 3 and (ln:find("book") or ln:find("code") or ln:find("hint") or ln:find("paper") or ln:find("lock")) then
+					local tag = ln:find("book") and ("B:" .. txt) or txt
+					if not seen[tag] then seen[tag] = true; table.insert(clues, tag) end
+				end
+			end
+		end
+	end
+	return clues
+end
+
+_G.ShadowHubCleanup = function()
+	alive = false
+	for _, cn in ipairs(connections) do pcall(function() cn:Disconnect() end) end
+	table.clear(connections)
+	clearHighlights()
+	if personalLightPart and personalLightPart.Parent then pcall(function() personalLightPart:Destroy() end) end
+	if Gui and Gui.Parent then pcall(function() Gui:Destroy() end) end
+end
+
+local lastA, lastB, lastD = "", "", ""
+task.spawn(function()
+	while alive and task.wait(0.45) do
+		local r, fe, fd = root(), nil, nil
+		for _, n in ipairs(entities) do
+			local m = workspace:FindFirstChild(n)
+			if m then
+				if not fe then
+					fe = n
+					if r then
+						local ok, cf = pcall(function() return m:GetPivot() end)
+						if ok then fd = math.floor((cf.Position - r.Position).Magnitude) end
+					end
+				end
+				setHighlight(m, "SH_EntityHL", Color3.fromRGB(239, 68, 68), S.EspEntities)
+			end
+		end
+		if S.EntityAlert and fe then
+			local msg = tr("alert_prefix") .. fe .. (fd and ("  " .. tostring(fd) .. "m") or "")
+			if msg ~= lastA then lastA = msg; AlertBanner.Text = msg; AlertBanner.Visible = true end
+		else
+			lastA = ""; AlertBanner.Visible = false
+		end
+		local rooms = workspace:FindFirstChild("CurrentRooms")
+		if rooms then
+			local clues = collectBookClues(rooms)
+			if S.BookTracker and #clues > 0 then
+				local bm = tr("book_prefix") .. table.concat(clues, "  ")
+				if bm ~= lastB then lastB = bm; BookBanner.Text = bm; BookBanner.Visible = true end
+			else
+				lastB = ""; BookBanner.Visible = false
+			end
+			local cur = findCurrentRoom()
+			if cur then
+				if S.AutoRoomBoxes then openRoomBoxes(cur, false) end
+				if S.AutoRoomCoins then collectRoomCoins(cur, false) end
+			end
+			local dm, dp, kp = findNextDoorModel(), findNextDoorPart(), findRoomKeyPart()
+			if S.DoorTracker and dp and r then
+				local locked = isDoorLocked(dm)
+				local dmMsg = tr("door_prefix") .. (locked and tr("locked") or tr("unlocked")) .. "  |  " .. (kp and tr("has_key") or tr("no_key")) .. "  |  " .. tostring(math.floor((dp.Position - r.Position).Magnitude)) .. "m"
+				if dmMsg ~= lastD then
+					lastD = dmMsg
+					DoorBanner.Text = dmMsg
+					DoorBanner.TextColor3 = locked and Color3.fromRGB(251, 146, 60) or Color3.fromRGB(74, 222, 128)
+					DoorBanner.Visible = true
+				end
+			else
+				lastD = ""; DoorBanner.Visible = false
+			end
+			for _, rm in ipairs(rooms:GetChildren()) do
+				local door = rm:FindFirstChild("Door")
+				setHighlight(door, "SH_DoorHL", Color3.fromRGB(34, 197, 94), S.EspDoors)
+				for _, v in ipairs(rm:GetDescendants()) do
+					if v:IsA("Model") then
+						local ln = string.lower(v.Name)
+						if ln:find("key") then setHighlight(v, "SH_KeyHL", Color3.fromRGB(250, 204, 21), S.EspItems or S.DoorTracker)
+						elseif ln:find("book") or ln:find("library") then setHighlight(v, "SH_BookHL", Color3.fromRGB(168, 85, 247), S.EspBooks)
+						elseif ln:find("fuse") or ln:find("breaker") then setHighlight(v, "SH_FuseHL", Color3.fromRGB(251, 146, 60), S.EspBooks or S.EspItems)
+						elseif ln:find("lever") or ln:find("lighter") or ln:find("lockpick") or ln:find("chest") or ln:find("candle") or ln:find("flashlight") then setHighlight(v, "SH_ItemHL", Color3.fromRGB(250, 204, 21), S.EspItems)
+						elseif ln:find("wardrobe") or ln:find("bed") then setHighlight(v, "SH_ClosetHL", Color3.fromRGB(56, 189, 248), S.EspDoors) end
+					end
+					if r and v:IsA("ProximityPrompt") then
+						local b = getPartFromInstance(v.Parent)
+						if b and (b.Position - r.Position).Magnitude <= 18 then
+							local isD = door and v:IsDescendantOf(door)
+							if (S.AutoKey and isKeyPrompt(v)) or (S.AutoDoor and isD and not isDoorLocked(door)) or (S.AutoInteract and not isD and isAllowedLootPrompt(v)) then
+								triggerPromptSafe(v, false)
+							end
+						end
+					end
+				end
+			end
+		end
+	end
+end)
